@@ -1,0 +1,6 @@
+PyQt6>=6.5         # the window
+openpyxl>=3.1
+xlrd>=2.0          # reads the .xls Microwave Link Report
+PyYAML>=6.0
+simpleeval>=0.9
+pyinstaller>=6.0   # only to build the .exe

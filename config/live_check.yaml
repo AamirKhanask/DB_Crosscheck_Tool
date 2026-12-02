@@ -1,0 +1,47 @@
+# =====================================================================================================
+#  LIVE REPORT CHECK - how a filled customer database is cross-checked against the MW (Microwave Link) Live Report.
+#  Columns are named by their HEADER LABEL (the app shows the column letter next to each one).
+#  You normally edit this in the app (tab 4 > Logic). Your changes are saved in live_check_user.yaml;
+#  this file is never edited by the app ("Reset to default" brings it back).
+# =====================================================================================================
+sheet_hints: {db: "MW Design Database", live: ""}
+
+link:
+  db_name: "Unified Link Name"            # database column O  (e.g. S3313-S4744)
+  live_names: ["A-B", "B-A"]              # Live Report columns N, then O: the name is searched in N first; only if it is
+                                          # not found there, in O. Every Live Report row with that exact name is used.
+  compare: exact                          # exact = same text (spaces and upper/lower case ignored)
+
+orientation:                              # which Live Report side (Source / Sink) belongs to the database Near End
+  mode: site                              # site   = the side whose site id is the database Near End (recommended)
+                                          # source = the Near End is always the Source side
+  db_ne: "Near End"                       # database column C
+  db_fe: "Far End"                        # database column D
+  live_name: "A-B"                        # Live Report column N: "<Source site>-<Sink site>"
+  separator: "-"
+
+checks:
+  # live          = Live Report column used when the database Near End is the Source side
+  # live_swapped  = column used when the Near End is the Sink side (empty = always use "live")
+  # kind: number  = numbers compared as numbers (567557 = 567557.00)
+  #       mhz     = the number written before "MHz" (0E1,56MHz,1024QAM -> 56)
+  #       text    = same text, spaces and upper/lower case ignored
+  # channel: true = this value identifies the radio channel; several channels of one link are paired by these values
+  - {name: "NE TX Frequency", db: "NE TX Frequency Channel", live: "Source NE Frequency (MHz)", live_swapped: "Sink NE Frequency (MHz)", kind: number, channel: true, enabled: true}
+  - {name: "FE TX Frequency", db: "FE TX Frequency Channel", live: "Sink NE Frequency (MHz)", live_swapped: "Source NE Frequency (MHz)", kind: number, channel: true, enabled: true}
+  - {name: "Frequency Band", db: "Frequency Band (GHz)", live: "Sink Frequency (GHz)", live_swapped: "", kind: number, channel: false, enabled: true}
+  - {name: "Bandwidth", db: "BW (MHz)", live: "Source NE Radio Work Mode", live_swapped: "", kind: mhz, channel: false, enabled: true}
+
+layer2:                                   # EXTRA VERIFICATION - shown next to layer 1, with its own "Layer 2 Overall"
+  enabled: true                           # NE / FE frequency check
+  ne_freq: "NE TX Frequency Channel"      # database BD: must be in Source (AT) OR Sink (AU) of the Live rows of ITS link
+  fe_freq: "FE TX Frequency Channel"      # database BE
+  live_source: "Source NE Frequency (MHz)"   # Live AT
+  live_sink: "Sink NE Frequency (MHz)"       # Live AU
+  fe_mode: opposite                       # opposite = FE must be in the other column of the Live row where the NE frequency was
+                                          #            found (the Sink when the NE is in Source); if the NE was not found: the Sink
+                                          # sink     = FE must be in the Sink column of the link
+  p_enabled: true                         # column P check
+  p_column: "Mobily Link ID"              # database P, e.g. S3313-S4744_12947-13213_56  (link_freq-freq_BW, frequencies low-high)
+  p_db_bw: "BW (MHz)"                     # database BB
+  p_live_bw: "Source NE Radio Work Mode"  # Live AV (MHz part)
